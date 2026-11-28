@@ -75,27 +75,42 @@ def flow_evaluation_to_inheritor(entry: dict[str, Any]) -> dict[str, Any]:
     """Flow 1: 传承评估签认后，联动传承人的传承状态。
 
     当评估记录的状态变为「已签认」时：
-    - 根据评估结论变更关联传承人的传承状态
+    - 优先按评估登记时固化的「关联传承人ID」精确定位，同名人员互不影响；
+    - 旧数据没有关联 ID 时，退回姓名包含匹配（兼容历史种子数据）；
+    - 已退出传承人不参与任何状态联动，评估签认不能恢复退出人员的认定；
     - 评估合格 → 传承人状态更新为「已认定」
     - 评估不合格 → 传承人异常标记
     """
     inheritor_rows = store.rows("inheritor")
     affected: list[int] = []
     evaluation_name = entry.get("评估对象", "")
+    linked_id = entry.get("关联传承人ID")
 
-    for row in inheritor_rows:
-        inheritor_name = row.get("姓名", "")
-        if evaluation_name and inheritor_name and inheritor_name in evaluation_name:
-            conclusion = entry.get("评估结论", "")
-            if "合格" in str(conclusion) or "优秀" in str(conclusion):
-                row["status"] = "已认定"
-                row["pending"] = False
-                row["abnormal"] = False
-                row["传承状态"] = "正常传承"
-            else:
-                row["abnormal"] = True
-                row["传承状态"] = "待整改"
-            affected.append(int(row.get("id", 0)))
+    targets: list[dict[str, Any]] = []
+    if linked_id not in (None, ""):
+        linked = store.find("inheritor", int(linked_id))
+        if linked is not None:
+            targets = [linked]
+    else:
+        for row in inheritor_rows:
+            inheritor_name = row.get("姓名", "")
+            if evaluation_name and inheritor_name and inheritor_name in evaluation_name:
+                targets.append(row)
+
+    for row in targets:
+        # 已退出人员的认定状态只能由传承人管理的退出/认定动作改变，评估联动不得恢复。
+        if row.get("status") == "已退出":
+            continue
+        conclusion = entry.get("评估结论", "")
+        if "合格" in str(conclusion) or "优秀" in str(conclusion):
+            row["status"] = "已认定"
+            row["pending"] = False
+            row["abnormal"] = False
+            row["传承状态"] = "正常传承"
+        else:
+            row["abnormal"] = True
+            row["传承状态"] = "待整改"
+        affected.append(int(row.get("id", 0)))
 
     return {
         "ok": True,

@@ -13,8 +13,9 @@ from fastapi.responses import StreamingResponse
 
 from app.schemas import ActionPayload, ActionResult, EntryPayload, PageResult
 from app.services import service_for
-from app.services.base import BaseModuleService
+from app.services.base import BaseModuleService, BusinessError
 from app.services.data_flow import data_flow_service
+from app.services.evaluation import EvaluationService
 
 router = APIRouter(prefix="/api", tags=["业务资源"])
 
@@ -24,6 +25,35 @@ def require_service(module: str):
     if service is None:
         raise HTTPException(status_code=404, detail=f"未知业务模块：{module}")
     return service
+
+
+# ── 传承评估专用：评估对象检索与关联状态核对 ─────────────────────
+# 固定路径必须注册在 /api/{module} 动态资源路由之前，否则会被抢先匹配。
+
+@router.get("/evaluation/subjects")
+def search_evaluation_subjects(
+    project: str | None = Query(default=None),
+    level: str | None = Query(default=None),
+    name: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """按传承项目、认定级别、姓名在传承人管理中检索候选评估对象。"""
+    service = service_for("evaluation")
+    assert isinstance(service, EvaluationService)
+    subjects = service.search_subjects(project=project, level=level, name=name)
+    return {
+        "items": subjects,
+        "total": len(subjects),
+        "filters": {"传承项目": project or "", "认定级别": level or "", "姓名": name or ""},
+    }
+
+
+@router.get("/evaluation/with-subjects")
+def list_evaluations_with_subject_status() -> dict[str, Any]:
+    """评估列表附带关联传承人当前在册/退出状态，用于草稿核对。"""
+    service = service_for("evaluation")
+    assert isinstance(service, EvaluationService)
+    items = service.list_with_subject_status()
+    return {"items": items, "total": len(items)}
 
 
 @router.get("/{module}", response_model=PageResult[dict])
@@ -90,7 +120,10 @@ def get_entry(module: str, entry_id: int) -> dict[str, Any]:
 @router.post("/{module}", response_model=ActionResult)
 def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     service = require_service(module)
-    entry, missing = service.create_entry(payload.values)
+    try:
+        entry, missing = service.create_entry(payload.values)
+    except BusinessError as exc:
+        return ActionResult(ok=False, message=str(exc))
     if missing:
         return ActionResult(ok=False, message=f"缺少必填字段：{'、'.join(missing)}")
     return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
@@ -99,7 +132,12 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    try:
+        entry, message = service.run_action(
+            entry_id, payload.action.strip(), payload.remark
+        )
+    except BusinessError as exc:
+        return ActionResult(ok=False, message=str(exc))
 
     # 检查并返回触发的跨模块数据流结果
     cross_flow_results: list[dict[str, Any]] = []

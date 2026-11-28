@@ -79,3 +79,18 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .analysis-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding: 12px 0; }
 .analysis-bar { flex: 1; border-radius: 4px 4px 0 0; background: var(--brand); min-width: 24px; position: relative; transition: height 0.4s; }
 .analysis-bar span { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+/* 评估对象检索选择器 */
+.subject-picker { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fafbfc; margin-bottom: 12px; }
+.picker-tip { font-size: 12px; color: #854d0e; background: #fefce8; border: 1px solid #facc15; border-radius: 6px; padding: 8px 10px; margin: 0 0 10px; }
+.picker-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.picker-filters .create-field { flex: 1; min-width: 140px; margin-bottom: 0; }
+.subject-table { margin: 10px 0; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; line-height: 18px; }
+.tag-exit { background: #fee2e2; color: #b42318; border: 1px solid #fecaca; }
+/* 详情与办理历史 */
+.detail-grid { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 8px 0 14px; }
+.detail-grid dt { font-size: 12px; color: var(--muted); }
+.detail-grid dd { font-size: 13px; margin: 0; }
+.history-list { list-style: none; margin: 0 0 12px; padding: 0; max-height: 220px; overflow-y: auto; }
+.history-list li { font-size: 12px; background: #f8fafc; border-left: 3px solid var(--brand); padding: 6px 10px; margin-bottom: 6px; border-radius: 0 6px 6px 0; }
+textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: inherit; resize: vertical; }

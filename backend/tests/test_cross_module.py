@@ -102,9 +102,9 @@ class TestCrossModuleScenarios:
     # ── 场景4：整体数据完整性 ──
 
     def test_all_modules_have_records(self):
-        """验证所有20个模块都有种子数据。"""
+        """验证全部业务模块都有种子数据（含历史核验申诉）。"""
         module_names = store.module_names()
-        assert len(module_names) == 20, f"应有20个模块，实际: {len(module_names)}"
+        assert len(module_names) == 21, f"应有21个模块，实际: {len(module_names)}"
         for name in module_names:
             rows = store.rows(name)
             assert len(rows) >= 3, f"模块 {name} 至少应有3条记录，实际: {len(rows)}"

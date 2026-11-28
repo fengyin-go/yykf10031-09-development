@@ -14,6 +14,8 @@ export type ModuleMeta = {
   entity: string
   desc: string
   fields: string[]
+  /** 内部定位字段（如关联传承人ID），不放进创建表单，但仍随列表/详情展示。 */
+  hiddenFields?: string[]
   statuses: string[]
   actions: string[]
   actionTargets: Record<string, string>

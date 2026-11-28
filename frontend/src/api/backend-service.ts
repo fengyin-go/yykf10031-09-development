@@ -29,11 +29,35 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  remark?: string,
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, remark }),
   })
+  return await response.json()
+}
+
+/** 传承评估：从传承人管理按传承项目、认定级别、姓名检索候选评估对象。 */
+export async function searchEvaluationSubjects(
+  filters: { project?: string; level?: string; name?: string },
+): Promise<{ items: EntryRow[]; total: number }> {
+  const params = new URLSearchParams()
+  if (filters.project) params.set('project', filters.project)
+  if (filters.level) params.set('level', filters.level)
+  if (filters.name) params.set('name', filters.name)
+  const response = await request(`/api/evaluation/subjects?${params.toString()}`)
+  if (!response.ok) throw new Error('评估对象检索失败')
+  return await response.json()
+}
+
+/** 传承评估：列表附带关联传承人当前在册/退出状态。 */
+export async function listEvaluationsWithSubjects(): Promise<{
+  items: (EntryRow & { _subject_status: string; _subject_name: string })[]
+  total: number
+}> {
+  const response = await request('/api/evaluation/with-subjects')
+  if (!response.ok) throw new Error('关联状态读取失败')
   return await response.json()
 }
 

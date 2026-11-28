@@ -6,9 +6,14 @@
 """
 from __future__ import annotations
 
+import datetime
 from typing import Any, Callable
 
 from app.store import store
+
+
+class BusinessError(Exception):
+    """领域校验不通过时抛出，路由层据此返回 ok=False 而不是 500。"""
 
 
 class BaseModuleService:
@@ -88,8 +93,16 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
-        """执行动作，完成后自动触发已注册的跨模块数据流钩子。"""
+    def run_action(
+        self,
+        entry_id: int,
+        action: str,
+        remark: str | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
+        """执行动作，完成后自动触发已注册的跨模块数据流钩子。
+
+        remark 用于现场登记核验/办理意见，由子类在需要时写入条目。
+        """
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
@@ -112,6 +125,19 @@ class BaseModuleService:
                     pass  # 跨模块钩子异常不应阻断主流程
 
         return entry, f"{self.ENTITY}已{action}"
+
+    @staticmethod
+    def append_history(entry: dict[str, Any], action: str, remark: str | None = None) -> None:
+        """在条目的「办理历史」中追加一条带时间戳的办理记录。"""
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        note = f"[{stamp}] {action}"
+        if remark and str(remark).strip():
+            note += f"：{str(remark).strip()}"
+        history = entry.setdefault("办理历史", [])
+        if not isinstance(history, list):
+            history = []
+            entry["办理历史"] = history
+        history.append(note)
 
     def domain_snapshot(self) -> dict[str, Any]:
         """返回本模块的状态统计与业务对象，供其他模块读取。"""

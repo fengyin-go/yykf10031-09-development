@@ -11,6 +11,7 @@ from app.services.inheritor import InheritorService
 from app.services.teaching_activity import TeachingActivityService
 from app.services.exhibition import ExhibitionService
 from app.services.evaluation import EvaluationService
+from app.services.evaluation_appeal import EvaluationAppealService
 from app.services.skill_archive import SkillArchiveService
 from app.services.workshop import WorkshopService
 from app.services.grant_apply import GrantApplyService
@@ -33,6 +34,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "teaching_activity": TeachingActivityService(),
     "exhibition": ExhibitionService(),
     "evaluation": EvaluationService(),
+    "evaluation_appeal": EvaluationAppealService(),
     "skill_archive": SkillArchiveService(),
     "workshop": WorkshopService(),
     "grant_apply": GrantApplyService(),
